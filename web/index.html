@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <!-- The page makes no network requests and loads nothing from third parties. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Steganographer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1 class="brand">Steganographer</h1>
+      <p class="tagline">Everything happens in your browser. Your images and messages are never uploaded.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript><p class="notice error">Steganographer needs JavaScript turned on.</p></noscript>
+
+    <div class="tabs" role="tablist" aria-label="Hide or reveal a message">
+      <button type="button" class="tab" role="tab" id="tab-hide" aria-controls="panel-hide" aria-selected="true" tabindex="0">Hide a message</button>
+      <button type="button" class="tab" role="tab" id="tab-reveal" aria-controls="panel-reveal" aria-selected="false" tabindex="-1">Reveal a message</button>
+    </div>
+
+    <!-- ============ Hide a message ============ -->
+    <section class="panel" id="panel-hide" role="tabpanel" aria-labelledby="tab-hide">
+
+      <div class="card">
+        <h2 class="card-title">1. Choose a cover image</h2>
+        <div class="dropzone" id="hideZone" role="button" tabindex="0" aria-label="Choose a cover image" aria-describedby="hideZoneSub">
+          <p class="dropzone-title" id="hideZoneTitle">Drop an image here</p>
+          <p class="dropzone-sub" id="hideZoneSub">or click to choose a file</p>
+        </div>
+        <input class="visually-hidden" id="hideInput" type="file" accept="image/*" tabindex="-1">
+        <p class="notice error" id="hideImageError" role="alert" hidden></p>
+
+        <div class="image-info" id="hideInfo" hidden>
+          <img class="thumb" id="hideThumb" alt="Cover image preview">
+          <div class="image-meta">
+            <p class="file-name" id="hideFileName"></p>
+            <p id="hideDims"></p>
+            <p id="hideCap"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <fieldset class="modes">
+          <legend class="card-title">2. Who can read it?</legend>
+          <div class="mode-grid">
+            <label class="mode-card is-selected">
+              <input type="radio" name="hideMode" value="0" checked>
+              <span class="mode-title">Public</span>
+              <span class="mode-desc">Anyone with this app can read it. Good for mass sharing. Not secret.</span>
+            </label>
+            <label class="mode-card">
+              <input type="radio" name="hideMode" value="1">
+              <span class="mode-title">Password</span>
+              <span class="mode-desc">Only people you give the password to.</span>
+            </label>
+            <label class="mode-card">
+              <input type="radio" name="hideMode" value="2">
+              <span class="mode-title">Secret key</span>
+              <span class="mode-desc">We generate a strong key. Share it separately from the image.</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="sub-panel" id="passwordPanel" hidden>
+          <div class="field">
+            <label for="hidePw">Password</label>
+            <div class="input-row">
+              <input id="hidePw" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="hidePwShort">
+              <button type="button" class="btn btn-ghost" id="togglePw" aria-controls="hidePw hidePw2" aria-pressed="false">Show</button>
+            </div>
+            <p class="hint" id="hidePwShort" hidden>Short passwords can be guessed</p>
+          </div>
+          <div class="field">
+            <label for="hidePw2">Confirm password</label>
+            <input id="hidePw2" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="hidePwMatch">
+            <p class="hint hint-error" id="hidePwMatch" hidden>Passwords don't match.</p>
+          </div>
+        </div>
+
+        <div class="sub-panel" id="keyPanel" hidden>
+          <div class="field">
+            <p class="field-label" id="keyLabel">Your key</p>
+            <output class="key-value is-placeholder" id="hideKeyValue" aria-labelledby="keyLabel">No key yet</output>
+          </div>
+          <div class="key-actions">
+            <button type="button" class="btn btn-primary" id="genKey">Generate key</button>
+            <button type="button" class="btn" id="copyKey" aria-disabled="true">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field">
+          <label class="card-title" for="hideMessage">3. Your secret message</label>
+          <textarea id="hideMessage" rows="5" placeholder="Type the message to hide"></textarea>
+          <div class="counter-row">
+            <p class="counter" id="hideCounter">— / — bytes</p>
+            <div class="meter" id="hideMeter" aria-hidden="true"><div class="meter-fill" id="hideMeterFill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary btn-lg" id="hideBtn" aria-disabled="true" aria-describedby="hideHint">Hide message</button>
+        <p class="hint" id="hideHint" role="status"></p>
+      </div>
+      <p class="notice error" id="hideError" role="alert" hidden></p>
+
+      <section class="card result" id="hideResult" aria-labelledby="resultTitle" hidden>
+        <h2 class="card-title" id="resultTitle">Your hidden image is ready</h2>
+        <div class="result-body">
+          <img class="result-img" id="resultImg" alt="Preview of the image with the hidden message">
+          <div class="result-side">
+            <a class="btn btn-primary" id="downloadBtn" download>Download</a>
+            <p class="file-name" id="downloadName"></p>
+            <p class="hint" id="resultReminder" hidden>Send the password/key through a different channel than the image.</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="notice warn" aria-labelledby="warnTitle">
+        <h2 class="notice-title" id="warnTitle">Send it as a file, not a photo</h2>
+        <p>WhatsApp, Instagram, Facebook and X recompress photos, and that destroys the hidden message. Most "send as photo" options do the same.</p>
+        <p>Send the PNG as a file or document: an email attachment, Discord, Telegram "send as file", Google Drive, or WhatsApp "Document".</p>
+        <p id="jpegNote" hidden>That's fine: the output is a PNG.</p>
+      </aside>
+    </section>
+
+    <!-- ============ Reveal a message ============ -->
+    <section class="panel" id="panel-reveal" role="tabpanel" aria-labelledby="tab-reveal" hidden>
+
+      <div class="card">
+        <h2 class="card-title">1. Choose the image</h2>
+        <div class="dropzone" id="revealZone" role="button" tabindex="0" aria-label="Choose an image to check" aria-describedby="revealZoneSub">
+          <p class="dropzone-title" id="revealZoneTitle">Drop an image here</p>
+          <p class="dropzone-sub" id="revealZoneSub">or click to choose a file</p>
+        </div>
+        <input class="visually-hidden" id="revealInput" type="file" accept="image/*" tabindex="-1">
+        <p class="notice error" id="revealImageError" role="alert" hidden></p>
+
+        <div class="image-info" id="revealInfo" hidden>
+          <img class="thumb" id="revealThumb" alt="Chosen image preview">
+          <div class="image-meta">
+            <p class="file-name" id="revealFileName"></p>
+            <p id="revealDims"></p>
+          </div>
+        </div>
+      </div>
+
+      <p class="notice" id="revealNotice" role="status" hidden></p>
+      <p class="notice error" id="revealError" role="alert" hidden></p>
+      <p class="hint reveal-busy" id="revealBusy" role="status" hidden>Decoding…</p>
+
+      <form class="card" id="revealForm" autocomplete="off" hidden>
+        <div class="field" id="revealPwField" hidden>
+          <label for="revealPw">Password</label>
+          <div class="input-row">
+            <input id="revealPw" type="password" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn btn-ghost" id="toggleRevealPw" aria-controls="revealPw" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <div class="field" id="revealKeyField" hidden>
+          <label for="revealKey">Secret key</label>
+          <input class="key-input" id="revealKey" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary btn-lg" id="revealBtn">Reveal message</button>
+        </div>
+      </form>
+
+      <section class="card" id="revealResult" aria-labelledby="revealResultTitle" hidden>
+        <h2 class="card-title" id="revealResultTitle">Hidden message</h2>
+        <p class="badge" id="revealBadge"></p>
+        <textarea class="output" id="revealOutput" readonly rows="6" aria-labelledby="revealResultTitle"></textarea>
+        <div class="actions">
+          <button type="button" class="btn" id="copyReveal">Copy</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <p class="visually-hidden" id="announcer" role="status" aria-live="polite"></p>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
